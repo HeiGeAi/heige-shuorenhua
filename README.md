@@ -44,7 +44,7 @@ python3 ~/.claude/skills/heige-shuorenhua/scripts/lint.py 你的稿子.md --mode
 ## 致谢与许可证
 
 - 上游：[op7418/Humanizer-zh](https://github.com/op7418/Humanizer-zh)，作者歸藏，MIT；上游又参考了 blader/humanizer 和 hardikpandya/stop-slop。
-- 本项目：MIT，见 [LICENSE](LICENSE)。
+- HeiGeAi 原创修改采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)，第 2 条排除 Anthropic 等主体。上游内容和此前的 MIT 版本保留[原 MIT 许可与版权声明](NOTICE.md)。
 
 ## 版本
 
