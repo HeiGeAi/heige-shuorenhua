@@ -5,13 +5,19 @@ import json
 import re
 from pathlib import Path
 
+if __package__:
+    from .markdown_fences import split_fences
+else:
+    from markdown_fences import split_fences
+
 
 def protected_parts(text):
     text = text.lstrip("\ufeff")
     frontmatter = re.match(r"\A---\n.*?\n---\n", text, re.S)
+    text, fences = split_fences(text)
     return {
         "frontmatter": frontmatter.group(0) if frontmatter else None,
-        "fenced_code": re.findall(r"^```[^\n]*\n.*?^```[ \t]*$", text, re.M | re.S),
+        "fenced_code": fences,
         "inline_code": re.findall(r"(?<!`)`([^`\n]+)`(?!`)", text),
         "headings": re.findall(r"^#{1,6} .+$", text, re.M),
         "link_targets": re.findall(r"\]\(([^\n)]+)\)", text),

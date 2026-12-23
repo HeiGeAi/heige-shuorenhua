@@ -14,6 +14,11 @@
 """
 import argparse, json, re, sys
 
+if __package__:
+    from .markdown_fences import split_fences
+else:
+    from markdown_fences import split_fences
+
 HAN = r"[一-鿿]"
 
 # 硬规则词：出现即错误（Blake 点名过或写进全局设定的）
@@ -53,7 +58,7 @@ TTS_BAD = [("秒", "口播里不用「秒」字"), ("划", "「划」会被念�
 def strip_protected(text):
     text = text.lstrip("\ufeff")
     text = re.sub(r"\A---\n.*?\n---\n", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
-    text = re.sub(r"^```.*?^```[ \t]*$", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S | re.M)
+    text, _ = split_fences(text)
     text = re.sub(r"`[^`\n]+`", " ", text)
     text = re.sub(r"<(?:https?://[^>\s]+|[A-Za-z/!][^>\n]*)>", "", text)
     text = re.sub(r"\]\([^)\n]*\)", "]", text)

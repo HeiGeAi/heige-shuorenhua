@@ -28,6 +28,24 @@ class LintAndStructureTests(unittest.TestCase):
                 capture_output=True,
             )
 
+    def test_fenced_examples_preserve_line_numbers_and_ignore_code(self):
+        for marker in ("~~~", "~~~~", "```", "````"):
+            for indent in ("", " ", "   "):
+                with self.subTest(marker=marker, indent=indent):
+                    sample = (f"{indent}{marker}python\n首先赋能。\n"
+                              f"  {marker}{marker[0]}  \n正文首先检查。\n")
+                    result = self._run_lint(sample)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertNotIn("第2行", result.stdout)
+                    self.assertIn("第4行 禁用词「首先」", result.stdout)
+
+    def test_closer_must_match_character_length_and_trailing_whitespace(self):
+        sample = "~~~~\n```\n~~~\n~~~~ no\n首先赋能。\n~~~~\n正常正文。\n"
+        self.assertEqual(self._run_lint(sample).returncode, 0)
+        self.assertEqual(self._run_lint("  ~~~\n首先赋能。").returncode, 0)
+        result = self._run_lint("```inline```\n首先检查。\n")
+        self.assertIn("第2行 禁用词「首先」", result.stdout)
+
     def test_markdown_link_does_not_swallow_trailing_chinese_text(self):
         sample = "详见[文档](https://example.invalid/docs?a=1)，首先我们要赋能——不是工具而是镜子。\n"
         res = self._run_lint(sample)
@@ -54,6 +72,18 @@ class LintAndStructureTests(unittest.TestCase):
         self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
         self.assertIn("禁用词「首先」", res.stdout)
         self.assertIn("禁用词「赋能」", res.stdout)
+
+    def test_structure_check_detects_an_edit_inside_protected_code(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, edited = Path(tmp) / "source.md", Path(tmp) / "edited.md"
+            for marker in ("   ~~~", "  ````"):
+                with self.subTest(marker=marker):
+                    source.write_text(f"{marker}python\nx = 1\n{marker}\n", encoding="utf-8")
+                    edited.write_text(source.read_text().replace("x = 1", "x = 2"), encoding="utf-8")
+                    result = subprocess.run([sys.executable, str(STRUCTURE_SCRIPT), source, edited],
+                                            text=True, capture_output=True)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertFalse(json.loads(result.stdout)["preserved"]["fenced_code"])
 
     def test_html_tags_and_autolinks_remain_protected(self):
         sample = '<a id="first" data-note="首先"></a><https://example.invalid/首先>正常句子没有问题。\n'
